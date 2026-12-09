@@ -12,6 +12,13 @@ spec:
       labels:
         app: todo-app
     spec:
+      volumes:
+        - name: shared-files
+          persistentVolumeClaim:
+            claimName: shared-claim
       containers:
         - name: todo-app
-          image: pjairon/todo-app:1.5
+          image: pjairon/todo-app:1.12
+          volumeMounts:
+            - name: shared-files
+              mountPath: /usr/src/app/files

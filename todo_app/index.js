@@ -1,20 +1,73 @@
 const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
 const port = process.env.PORT || 3000;
+const dir = process.env.FILES_DIR || '/usr/src/app/files';
+const imageFile = path.join(dir, 'image.jpg');
+const imageUrl = 'https://picsum.photos/1200';
+const maxAgeMs = 10 * 60 * 1000;
+
+fs.mkdirSync(dir, { recursive: true });
+
+let downloading = false;
+
+const imageAge = () => {
+  try {
+    return Date.now() - fs.statSync(imageFile).mtimeMs;
+  } catch (err) {
+    return null;
+  }
+};
+
+const downloadImage = async () => {
+  if (downloading) return;
+  downloading = true;
+  try {
+    const response = await fetch(imageUrl);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = Buffer.from(await response.arrayBuffer());
+    fs.writeFileSync(`${imageFile}.tmp`, data);
+    fs.renameSync(`${imageFile}.tmp`, imageFile);
+    console.log('New image downloaded');
+  } catch (err) {
+    console.error(`Could not download image: ${err.message}`);
+  } finally {
+    downloading = false;
+  }
+};
 
 const page = `<!DOCTYPE html>
 <html lang="en">
   <head><meta charset="utf-8"><title>Todo app</title></head>
-  <body>
-    <h1>Todo app</h1>
-    <p>Hello from Kubernetes!</p>
+  <body style="font-family: sans-serif; text-align: center;">
+    <h1>Todo App</h1>
+    <img src="/image" width="400" alt="Random picture">
+    <p>DevOps with Kubernetes 2026</p>
   </body>
 </html>
 `;
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && req.url === '/') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(page);
+  } else if (req.method === 'GET' && req.url === '/image') {
+    const age = imageAge();
+    if (age === null) {
+      await downloadImage();
+    } else if (age > maxAgeMs) {
+      downloadImage();
+    }
+    fs.readFile(imageFile, (err, data) => {
+      if (err) {
+        res.writeHead(503, { 'Content-Type': 'text/plain' });
+        res.end('Image not available\n');
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
+      res.end(data);
+    });
   } else {
     res.writeHead(404, { 'Content-Type': 'text/plain' });
     res.end('Not found\n');
