@@ -37,12 +37,30 @@ const downloadImage = async () => {
   }
 };
 
+const todos = [
+  'Learn Kubernetes basics',
+  'Deploy application to cluster',
+  'Configure persistent volumes',
+];
+const todoItems = todos.map((todo) => `      <li>${todo}</li>`).join('\n');
+
 const page = `<!DOCTYPE html>
 <html lang="en">
-  <head><meta charset="utf-8"><title>Todo app</title></head>
+  <head>
+    <meta charset="utf-8">
+    <title>Todo app</title>
+  </head>
   <body style="font-family: sans-serif; text-align: center;">
     <h1>Todo App</h1>
     <img src="/image" width="400" alt="Random picture">
+    <form onsubmit="return false;">
+      <input type="text" name="todo" maxlength="140" size="45" placeholder="Enter a new todo (max 140 characters)">
+      <button type="submit">Send</button>
+    </form>
+    <h2>Todos</h2>
+    <ul style="list-style: none; padding: 0;">
+${todoItems}
+    </ul>
     <p>DevOps with Kubernetes 2026</p>
   </body>
 </html>
